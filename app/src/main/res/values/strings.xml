@@ -1,3 +1,25 @@
 <resources>
     <string name="app_name">Android CI Lab</string>
+
+    <string name="key_clear">Clear</string>
+    <string name="key_backspace">Backspace</string>
+    <string name="key_plus">Plus</string>
+    <string name="key_minus">Minus</string>
+    <string name="key_times">Multiply</string>
+    <string name="key_divide">Divide</string>
+    <string name="key_decimal_point">Decimal point</string>
+    <string name="key_equals">Equals</string>
+
+    <string name="error_incomplete">The expression is incomplete</string>
+    <string name="error_division_by_zero">Can\'t divide by zero</string>
+    <string name="error_too_large">The result is too large</string>
+
+    <string name="history_title">History</string>
+    <string name="history_empty">No history yet</string>
+    <string name="history_delete">Delete %1$s</string>
+    <string name="history_clear">Clear history</string>
+    <string name="history_clear_title">Clear all history?</string>
+    <string name="history_clear_message">All saved calculations will be deleted.</string>
+    <string name="history_clear_confirm">Delete all</string>
+    <string name="history_clear_cancel">Cancel</string>
 </resources>

@@ -10,3 +10,8 @@
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
+
+# With packageScope set in build.gradle.kts, R8 keeps Kotlin classes that app code uses in their
+# packages but can move their package-private relatives out, which crashes the app at startup with an
+# IllegalAccessError. Keeping the names keeps them together; unused code is still removed.
+-keep,allowshrinking,allowoptimization class kotlin.**, kotlinx.** { *; }
