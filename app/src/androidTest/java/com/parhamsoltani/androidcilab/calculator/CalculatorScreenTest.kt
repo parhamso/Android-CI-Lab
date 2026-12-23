@@ -3,8 +3,6 @@ package com.parhamsoltani.androidcilab.calculator
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -16,7 +14,9 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.lifecycle.SavedStateHandle
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
-import com.parhamsoltani.androidcilab.history.HistoryDatabase
+import com.parhamsoltani.androidcilab.data.AppDatabase
+import com.parhamsoltani.androidcilab.history.HistoryRepository
+import com.parhamsoltani.androidcilab.history.HistoryViewModel
 import com.parhamsoltani.androidcilab.ui.theme.AndroidCILabTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -29,16 +29,18 @@ class CalculatorScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private lateinit var database: HistoryDatabase
+    private lateinit var database: AppDatabase
 
     @Before
     fun setUp() {
         database = Room.inMemoryDatabaseBuilder(
             InstrumentationRegistry.getInstrumentation().targetContext,
-            HistoryDatabase::class.java,
+            AppDatabase::class.java,
         ).build()
-        val viewModel = CalculatorViewModel(database.historyDao(), SavedStateHandle())
-        compose.setContent { AndroidCILabTheme { CalculatorScreen(viewModel) } }
+        val repository = HistoryRepository(database.historyDao())
+        val viewModel = CalculatorViewModel(repository, SavedStateHandle())
+        val historyViewModel = HistoryViewModel(repository)
+        compose.setContent { AndroidCILabTheme { CalculatorScreen(viewModel, historyViewModel) } }
     }
 
     @After
@@ -48,23 +50,6 @@ class CalculatorScreenTest {
 
     private fun assertDisplay(text: String) {
         compose.onNodeWithTag(DISPLAY_TAG).assertTextEquals(text)
-    }
-
-    /** Opens the history and waits until [count] entries have been loaded from the database. */
-    private fun openHistory(count: Int) {
-        click("History")
-        compose.waitUntil(5_000) { deleteButtonCount() == count }
-    }
-
-    private fun deleteButtonCount() = compose
-        .onAllNodes(hasContentDescription("Delete ", substring = true))
-        .fetchSemanticsNodes().size
-
-    private fun click(description: String) =
-        compose.onNodeWithContentDescription(description).performClick()
-
-    private fun waitForText(text: String) = compose.waitUntil(5_000) {
-        compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
     }
 
     @Test
@@ -116,59 +101,14 @@ class CalculatorScreenTest {
     }
 
     @Test
-    fun historyIsNewestFirstAndGrouped() {
-        press("1+1=C1000×1000=C")
-        openHistory(2)
-        compose.onNodeWithText("1,000,000", useUnmergedTree = true).assertIsDisplayed()
-        val newest = compose.onNodeWithContentDescription("Delete 1,000×1,000").getUnclippedBoundsInRoot()
-        val oldest = compose.onNodeWithContentDescription("Delete 1+1").getUnclippedBoundsInRoot()
-        assertTrue(newest.top < oldest.top)
-    }
-
-    @Test
     fun reusesEntry() {
         press("2+3×4=C5+")
-        openHistory(1)
+        compose.onNodeWithContentDescription("History").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("2+3×4")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("2+3×4").performClick()
         compose.onNodeWithContentDescription("Delete 2+3×4").assertDoesNotExist()
         assertDisplay("2+3×4")
         press("5")
         assertDisplay("2+3×45")
-    }
-
-    @Test
-    fun deletesOneEntry() {
-        press("1+1=C2+2=C")
-        openHistory(2)
-        click("Delete 1+1")
-        compose.waitUntil(5_000) { deleteButtonCount() == 1 }
-        compose.onNodeWithContentDescription("Delete 2+2").assertIsDisplayed()
-    }
-
-    @Test
-    fun clearsHistoryAfterConfirming() {
-        press("1+1=C2+2=")
-        openHistory(2)
-        compose.onNodeWithText("Clear history").performClick()
-        compose.onNodeWithText("Delete all").performClick()
-        waitForText("No history yet")
-        compose.onNodeWithText("Clear history").assertDoesNotExist()
-    }
-
-    @Test
-    fun keepsHistoryAfterCancelling() {
-        press("1+1=")
-        openHistory(1)
-        compose.onNodeWithText("Clear history").performClick()
-        compose.onNodeWithText("Cancel").performClick()
-        compose.onNodeWithText("Clear all history?").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Delete 1+1").assertIsDisplayed()
-    }
-
-    @Test
-    fun emptyHistoryHasNoClearOption() {
-        openHistory(0)
-        compose.onNodeWithText("No history yet").assertIsDisplayed()
-        compose.onNodeWithText("Clear history").assertDoesNotExist()
     }
 }

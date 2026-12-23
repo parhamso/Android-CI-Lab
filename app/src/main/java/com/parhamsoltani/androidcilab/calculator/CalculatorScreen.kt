@@ -42,18 +42,29 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.parhamsoltani.androidcilab.R
 import com.parhamsoltani.androidcilab.history.HistorySheet
+import com.parhamsoltani.androidcilab.history.HistoryViewModel
 import com.parhamsoltani.androidcilab.ui.theme.AndroidCILabTheme
 
 const val DISPLAY_TAG = "display"
 
 @Composable
-fun CalculatorScreen(viewModel: CalculatorViewModel) {
+fun CalculatorScreen(viewModel: CalculatorViewModel, historyViewModel: HistoryViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    CalculatorScreen(state, viewModel::onIntent)
+    CalculatorScreen(state, viewModel::onIntent) {
+        HistorySheet(
+            viewModel = historyViewModel,
+            onReuse = { viewModel.onIntent(CalculatorIntent.ReuseExpression(it)) },
+            onDismiss = { viewModel.onIntent(CalculatorIntent.CloseHistory) },
+        )
+    }
 }
 
 @Composable
-private fun CalculatorScreen(state: CalculatorState, onIntent: (CalculatorIntent) -> Unit) {
+private fun CalculatorScreen(
+    state: CalculatorState,
+    onIntent: (CalculatorIntent) -> Unit,
+    historySheet: @Composable () -> Unit,
+) {
     // Expressions read left to right in every language.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Scaffold(Modifier.fillMaxSize()) { innerPadding ->
@@ -71,7 +82,7 @@ private fun CalculatorScreen(state: CalculatorState, onIntent: (CalculatorIntent
                 }
             }
         }
-        if (state.isHistoryOpen) HistorySheet(state.history, onIntent)
+        if (state.isHistoryOpen) historySheet()
     }
 }
 
@@ -197,6 +208,6 @@ private fun Key(symbol: Char, onIntent: (CalculatorIntent) -> Unit, modifier: Mo
 @Composable
 private fun CalculatorScreenPreview() {
     AndroidCILabTheme {
-        CalculatorScreen(CalculatorState(input = "1234567+1000"), onIntent = {})
+        CalculatorScreen(CalculatorState(input = "1234567+1000"), onIntent = {}, historySheet = {})
     }
 }

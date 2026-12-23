@@ -15,6 +15,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -27,39 +28,30 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.parhamsoltani.androidcilab.R
-import com.parhamsoltani.androidcilab.calculator.CalculatorIntent
 import com.parhamsoltani.androidcilab.calculator.groupDigits
+import com.parhamsoltani.androidcilab.data.HistoryEntity
+import com.parhamsoltani.androidcilab.ui.theme.AndroidCILabTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HistorySheet(history: List<HistoryEntry>, onIntent: (CalculatorIntent) -> Unit) {
+fun HistorySheet(viewModel: HistoryViewModel, onReuse: (String) -> Unit, onDismiss: () -> Unit) {
+    val history by viewModel.entries.collectAsStateWithLifecycle()
     var isConfirmingClear by rememberSaveable { mutableStateOf(false) }
 
     ModalBottomSheet(
-        onDismissRequest = { onIntent(CalculatorIntent.CloseHistory) },
+        onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(stringResource(R.string.history_title), style = MaterialTheme.typography.titleLarge)
-            if (history.isNotEmpty()) {
-                TextButton(onClick = { isConfirmingClear = true }) {
-                    Text(stringResource(R.string.history_clear))
-                }
-            }
-        }
-        if (history.isEmpty()) {
-            Text(stringResource(R.string.history_empty), Modifier.padding(16.dp))
-        } else {
-            LazyColumn {
-                items(history, key = { it.id }) { entry -> HistoryRow(entry, onIntent) }
-            }
-        }
+        HistoryContent(
+            history = history,
+            onReuse = onReuse,
+            onDelete = viewModel::delete,
+            onClear = { isConfirmingClear = true },
+        )
     }
 
     if (isConfirmingClear) {
@@ -71,7 +63,7 @@ fun HistorySheet(history: List<HistoryEntry>, onIntent: (CalculatorIntent) -> Un
                 TextButton(
                     onClick = {
                         isConfirmingClear = false
-                        onIntent(CalculatorIntent.ClearHistory)
+                        viewModel.clear()
                     },
                 ) { Text(stringResource(R.string.history_clear_confirm)) }
             },
@@ -84,14 +76,45 @@ fun HistorySheet(history: List<HistoryEntry>, onIntent: (CalculatorIntent) -> Un
     }
 }
 
+/** The contents of the sheet, separate from it because the sheet's own window makes previews unreliable. */
 @Composable
-private fun HistoryRow(entry: HistoryEntry, onIntent: (CalculatorIntent) -> Unit) {
+private fun HistoryContent(
+    history: List<HistoryEntity>,
+    onReuse: (String) -> Unit,
+    onDelete: (Long) -> Unit,
+    onClear: () -> Unit,
+) {
+    Column {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.history_title), style = MaterialTheme.typography.titleLarge)
+            if (history.isNotEmpty()) {
+                TextButton(onClick = onClear) {
+                    Text(stringResource(R.string.history_clear))
+                }
+            }
+        }
+        if (history.isEmpty()) {
+            Text(stringResource(R.string.history_empty), Modifier.padding(16.dp))
+        } else {
+            LazyColumn {
+                items(history, key = { it.id }) { entry -> HistoryRow(entry, onReuse, onDelete) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryRow(entry: HistoryEntity, onReuse: (String) -> Unit, onDelete: (Long) -> Unit) {
     val expression = groupDigits(entry.expression)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(
             Modifier
                 .weight(1f)
-                .clickable { onIntent(CalculatorIntent.ReuseEntry(entry)) }
+                .clickable { onReuse(entry.expression) }
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
             Text(
@@ -102,7 +125,7 @@ private fun HistoryRow(entry: HistoryEntry, onIntent: (CalculatorIntent) -> Unit
             Text(groupDigits(entry.result), style = MaterialTheme.typography.titleLarge)
         }
         IconButton(
-            onClick = { onIntent(CalculatorIntent.DeleteEntry(entry.id)) },
+            onClick = { onDelete(entry.id) },
             modifier = Modifier.padding(end = 8.dp),
         ) {
             Icon(
@@ -110,5 +133,29 @@ private fun HistoryRow(entry: HistoryEntry, onIntent: (CalculatorIntent) -> Unit
                 stringResource(R.string.history_delete, expression),
             )
         }
+    }
+}
+
+@Preview
+@Composable
+private fun HistoryContentPreview() {
+    HistoryContentPreview(
+        listOf(
+            HistoryEntity(id = 2, expression = "1234567+1000", result = "1235567"),
+            HistoryEntity(id = 1, expression = "2+3×4", result = "14"),
+        )
+    )
+}
+
+@Preview
+@Composable
+private fun EmptyHistoryContentPreview() {
+    HistoryContentPreview(emptyList())
+}
+
+@Composable
+private fun HistoryContentPreview(history: List<HistoryEntity>) {
+    AndroidCILabTheme {
+        Surface { HistoryContent(history, onReuse = {}, onDelete = {}, onClear = {}) }
     }
 }

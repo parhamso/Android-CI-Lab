@@ -1,4 +1,4 @@
-package com.parhamsoltani.androidcilab.history
+package com.parhamsoltani.androidcilab.data
 
 import androidx.room.Dao
 import androidx.room.Insert
@@ -9,10 +9,10 @@ import kotlinx.coroutines.flow.Flow
 interface HistoryDao {
     /** All entries, newest first. */
     @Query("SELECT * FROM history ORDER BY id DESC")
-    fun observeAll(): Flow<List<HistoryEntry>>
+    fun observeAll(): Flow<List<HistoryEntity>>
 
     @Insert
-    suspend fun insert(entry: HistoryEntry)
+    suspend fun insert(entry: HistoryEntity)
 
     @Query("DELETE FROM history WHERE id = :id")
     suspend fun delete(id: Long)

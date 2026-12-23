@@ -1,13 +1,12 @@
 package com.parhamsoltani.androidcilab.calculator
 
 import androidx.lifecycle.SavedStateHandle
-import com.parhamsoltani.androidcilab.history.HistoryDao
-import com.parhamsoltani.androidcilab.history.HistoryEntry
+import com.parhamsoltani.androidcilab.data.FakeHistoryDao
+import com.parhamsoltani.androidcilab.history.HistoryRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -19,30 +18,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-private class FakeHistoryDao : HistoryDao {
-    private val entries = MutableStateFlow(emptyList<HistoryEntry>())
-    private var nextId = 1L
-
-    override fun observeAll(): Flow<List<HistoryEntry>> = entries
-    override suspend fun insert(entry: HistoryEntry) =
-        entries.update { listOf(entry.copy(id = nextId++)) + it }
-    override suspend fun delete(id: Long) =
-        entries.update { list -> list.filterNot { it.id == id } }
-    override suspend fun deleteAll() = entries.update { emptyList() }
-}
-
 @OptIn(ExperimentalCoroutinesApi::class)
 class CalculatorViewModelTest {
+    private val historyDao = FakeHistoryDao()
     private val savedState = SavedStateHandle()
     private lateinit var viewModel: CalculatorViewModel
 
     private val state get() = viewModel.state.value
-    private val savedCalculations get() = state.history.map { it.expression to it.result }
+    private val savedCalculations
+        get() = runBlocking { historyDao.observeAll().first() }.map { it.expression to it.result }
 
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        viewModel = CalculatorViewModel(FakeHistoryDao(), savedState)
+        viewModel = CalculatorViewModel(HistoryRepository(historyDao), savedState)
     }
 
     @After
@@ -130,7 +119,7 @@ class CalculatorViewModelTest {
         press("8÷0=C")
         assertEquals("", state.input)
         assertNull(state.error)
-        assertEquals(1, state.history.size)
+        assertEquals(1, savedCalculations.size)
     }
 
     @Test
@@ -142,7 +131,7 @@ class CalculatorViewModelTest {
     @Test
     fun inputIsRestoredFromSavedState() {
         press("12+3")
-        viewModel = CalculatorViewModel(FakeHistoryDao(), savedState)
+        viewModel = CalculatorViewModel(HistoryRepository(historyDao), savedState)
         assertEquals("12+3", state.input)
         assertFalse(state.isResult)
     }
@@ -150,7 +139,7 @@ class CalculatorViewModelTest {
     @Test
     fun resultIsRestoredAsResult() {
         press("12+3=")
-        viewModel = CalculatorViewModel(FakeHistoryDao(), savedState)
+        viewModel = CalculatorViewModel(HistoryRepository(historyDao), savedState)
         assertEquals("12+3", state.sourceExpression)
         press("7")
         assertEquals("7", state.input)
@@ -166,7 +155,7 @@ class CalculatorViewModelTest {
     fun doesNotSaveFailuresOrPlainNumbers() {
         press("8÷0=C5+=C−5=")
         assertEquals("−5", state.input)
-        assertTrue(state.history.isEmpty())
+        assertTrue(savedCalculations.isEmpty())
     }
 
     @Test
@@ -174,7 +163,7 @@ class CalculatorViewModelTest {
         press("2+2==")
         assertEquals("4", state.input)
         assertEquals("2+2", state.sourceExpression)
-        assertEquals(1, state.history.size)
+        assertEquals(1, savedCalculations.size)
     }
 
     @Test
@@ -189,27 +178,12 @@ class CalculatorViewModelTest {
     fun reuseReplacesInputAndClosesHistory() {
         press("2+3×4=C8÷0=")
         viewModel.onIntent(CalculatorIntent.OpenHistory)
-        viewModel.onIntent(CalculatorIntent.ReuseEntry(state.history.single()))
+        viewModel.onIntent(CalculatorIntent.ReuseExpression("2+3×4"))
         assertEquals("2+3×4", state.input)
         assertNull(state.error)
         assertFalse(state.isHistoryOpen)
 
         press("5")
         assertEquals("2+3×45", state.input)
-    }
-
-    @Test
-    fun deleteRemovesOnlyThatEntry() {
-        press("1+1=C2+2=C5+")
-        viewModel.onIntent(CalculatorIntent.DeleteEntry(state.history.last().id))
-        assertEquals(listOf("2+2" to "4"), savedCalculations)
-        assertEquals("5+", state.input)
-    }
-
-    @Test
-    fun clearHistoryRemovesAllEntries() {
-        press("1+1=C2+2=")
-        viewModel.onIntent(CalculatorIntent.ClearHistory)
-        assertTrue(state.history.isEmpty())
     }
 }

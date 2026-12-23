@@ -3,16 +3,34 @@ package com.parhamsoltani.androidcilab.calculator
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.parhamsoltani.androidcilab.history.HistoryDao
-import com.parhamsoltani.androidcilab.history.HistoryEntry
+import com.parhamsoltani.androidcilab.history.HistoryRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+data class CalculatorState(
+    /** The current expression, or the last result if [isResult] is true. Has no grouping commas. */
+    val input: String = "",
+    val isResult: Boolean = false,
+    /** The expression that produced the result, while the result is shown. */
+    val sourceExpression: String? = null,
+    val error: CalculatorError? = null,
+    val isHistoryOpen: Boolean = false,
+)
+
+sealed interface CalculatorIntent {
+    data class Press(val key: InputKey) : CalculatorIntent
+    data object Clear : CalculatorIntent
+    data object Evaluate : CalculatorIntent
+    data object OpenHistory : CalculatorIntent
+    data object CloseHistory : CalculatorIntent
+    data class ReuseExpression(val expression: String) : CalculatorIntent
+}
+
 class CalculatorViewModel(
-    private val historyDao: HistoryDao,
+    private val historyRepository: HistoryRepository,
     private val savedState: SavedStateHandle,
 ) : ViewModel() {
     private val _state = MutableStateFlow(
@@ -24,12 +42,6 @@ class CalculatorViewModel(
     )
     val state: StateFlow<CalculatorState> = _state.asStateFlow()
 
-    init {
-        viewModelScope.launch {
-            historyDao.observeAll().collect { history -> _state.update { it.copy(history = history) } }
-        }
-    }
-
     fun onIntent(intent: CalculatorIntent) {
         when (intent) {
             is CalculatorIntent.Press -> press(intent.key)
@@ -37,12 +49,7 @@ class CalculatorViewModel(
             CalculatorIntent.Evaluate -> evaluate()
             CalculatorIntent.OpenHistory -> _state.update { it.copy(isHistoryOpen = true) }
             CalculatorIntent.CloseHistory -> _state.update { it.copy(isHistoryOpen = false) }
-            is CalculatorIntent.ReuseEntry -> {
-                setInput(intent.entry.expression)
-                _state.update { it.copy(isHistoryOpen = false) }
-            }
-            is CalculatorIntent.DeleteEntry -> viewModelScope.launch { historyDao.delete(intent.id) }
-            CalculatorIntent.ClearHistory -> viewModelScope.launch { historyDao.deleteAll() }
+            is CalculatorIntent.ReuseExpression -> setInput(intent.expression, closeHistory = true)
         }
     }
 
@@ -62,7 +69,7 @@ class CalculatorViewModel(
                 setInput(result.value, sourceExpression = current.input)
                 if (hasOperation(current.input)) {
                     viewModelScope.launch {
-                        historyDao.insert(HistoryEntry(expression = current.input, result = result.value))
+                        historyRepository.save(current.input, result.value)
                     }
                 }
             }
@@ -70,13 +77,23 @@ class CalculatorViewModel(
     }
 
     /** Replaces the input and clears any error. The input is a result if it has a [sourceExpression]. */
-    private fun setInput(input: String, sourceExpression: String? = null) {
+    private fun setInput(
+        input: String,
+        sourceExpression: String? = null,
+        closeHistory: Boolean = false,
+    ) {
         val isResult = sourceExpression != null
         savedState[KEY_INPUT] = input
         savedState[KEY_IS_RESULT] = isResult
         savedState[KEY_SOURCE] = sourceExpression
         _state.update {
-            it.copy(input = input, isResult = isResult, sourceExpression = sourceExpression, error = null)
+            it.copy(
+                input = input,
+                isResult = isResult,
+                sourceExpression = sourceExpression,
+                error = null,
+                isHistoryOpen = it.isHistoryOpen && !closeHistory,
+            )
         }
     }
 
