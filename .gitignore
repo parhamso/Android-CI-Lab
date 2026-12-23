@@ -1,0 +1,54 @@
+# Gradle
+.gradle/
+build/
+!**/src/**/build/
+
+# Kotlin
+.kotlin/
+
+# Machine-specific config (SDK path, local secrets)
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+captures/
+
+# Native builds
+.externalNativeBuild/
+.cxx/
+
+# Build outputs
+*.apk
+*.aab
+*.aar
+*.ap_
+*.dex
+output-metadata.json
+
+# Signing keys and credentials: never commit these
+*.jks
+*.keystore
+*.p12
+*.pem
+keystore.properties
+signing.properties
+secrets.properties
+service-account*.json
+.env
+.env.*
+!.env.example
+
+# Firebase config (remove this line if you prefer to commit it)
+google-services.json
+
+# Logs, crash and profiling dumps
+*.log
+*.hprof
+
+# Claude Code personal settings
+.claude/settings.local.json
+
+# OS files
+.DS_Store
+Thumbs.db
