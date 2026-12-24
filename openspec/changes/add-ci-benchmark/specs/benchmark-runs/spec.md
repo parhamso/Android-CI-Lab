@@ -83,7 +83,7 @@ After the total job time is recorded, each ApkSim job SHALL run the tests once w
 - **THEN** the timed run is not used, because it may have started without translated classes
 
 ### Requirement: Triggers
-The full benchmark SHALL start only when someone starts it manually. Pushes to the main branch and pull requests SHALL run a smoke check with the unit tests and one run of the existing instrumented tests on ApkSim.
+The full benchmark SHALL start only when someone starts it manually. Pushes to the main branch and pull requests SHALL run a smoke check with the unit tests, the benchmark's own tests and one run of the existing instrumented tests on ApkSim.
 
 #### Scenario: Push to main
 - **WHEN** a commit is pushed to the main branch

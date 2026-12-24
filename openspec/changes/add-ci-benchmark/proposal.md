@@ -11,7 +11,7 @@ Android UI tests in CI usually run on an emulator, which is slow to start and us
 - Check reliability by comparing results test by test, measuring flakiness without retries, and seeding 3 known defects.
 - Generate a Markdown report from the raw results, including failures and limitations.
 - Add a small smoke check on pushes and pull requests, and a manual trigger for the full benchmark.
-- Publish the project as a public GitHub repository.
+- Publish the project as a public GitHub repository, with a main README, so that others can check the result and run the benchmark again.
 
 Out of scope: testing the optimized release build, other simulators (including Google's `android apksim`), physical devices, macOS or larger runners, parallel sharding, and changes to the calculator's behavior.
 

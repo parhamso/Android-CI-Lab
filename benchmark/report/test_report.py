@@ -4,9 +4,11 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 
+import collect
 import report
 import samples
 
@@ -22,7 +24,7 @@ class ReportTest(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.folder = Path(temporary.name)
-        self.runs = {}
+        self.runs, self.origin = {}, None
         for number in range(1, 11):
             wobble = number % 3
             for device, cache, lengths in (
@@ -56,7 +58,7 @@ class ReportTest(unittest.TestCase):
         for folder in ("runs", "defects"):
             (self.folder / folder).mkdir(exist_ok=True)
         builds = {"working": {"build_seconds": 60.0}}
-        (self.folder / "benchmark.json").write_text(json.dumps({"rounds": 10, "commit": "abc", "builds": builds}))
+        (self.folder / "benchmark.json").write_text(json.dumps({"rounds": 10, "origin": self.origin, "commit": "abcdef123456", "builds": builds}))
         for name, runs in (("runs", self.runs), ("defects", self.defects)):
             for key, run in runs.items():
                 (self.folder / name / ("-".join(map(str, key)) + ".json")).write_text(json.dumps(run))
@@ -172,6 +174,19 @@ class ReportTest(unittest.TestCase):
         self.assertRegex(text, r"\| ApkSim, warm \| 11\.0 s .* \| Not applicable \| 2\.0 s .* \| Setup \|")
         for limit in ("small app", "Simulated clock", "Debug build only", "Features this app does not use"):
             self.assertIn(limit, text)
+
+    def test_origin_is_linked(self):
+        self.assertIn("not produced by GitHub Actions", self.report())
+        environment = {
+            "GITHUB_ACTIONS": "true", "GITHUB_SERVER_URL": "https://github.com", "GITHUB_REPOSITORY": "me/app",
+            "GITHUB_RUN_ID": "12", "GITHUB_RUN_ATTEMPT": "1",
+        }
+        with mock.patch.dict("os.environ", environment):
+            self.origin = collect.origin()
+        text = self.report()
+        self.assertIn("(https://github.com/me/app/actions/runs/12/attempts/1)", text)
+        self.assertIn("[`abcdef1`](https://github.com/me/app/tree/abcdef123456)", text)
+        self.assertNotIn("not produced by GitHub", text)
 
     def test_same_results_give_the_same_report(self):
         first = self.report()

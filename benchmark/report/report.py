@@ -333,6 +333,18 @@ def environment_section(benchmark):
     return "\n".join(lines)
 
 
+def origin(information):
+    """Where the results came from."""
+    source = information["origin"]
+    if not source:
+        return "**These results were not produced by GitHub Actions**, so there is no public record of the run."
+    commit = information["commit"]
+    return (
+        f"The results come from [this GitHub Actions run]({source['run']}), which tested commit "
+        f"[`{commit[:7]}`]({source['repository']}/tree/{commit})."
+    )
+
+
 def write_report(folder):
     benchmark = Benchmark(folder)
     reliability = benchmark.reliability()
@@ -351,7 +363,7 @@ def write_report(folder):
         f"{plural(benchmark.rounds, 'round')} of four configurations. Cold runs start without caches and warm runs restore them. "
         f"It is generated from the raw results next to it."
     )
-    return "\n\n".join(["# ApkSim against the Android Emulator", introduction, *(f"## {title}\n\n{text}" for title, text in sections)]) + "\n"
+    return "\n\n".join(["# ApkSim against the Android Emulator", introduction, origin(benchmark.information), *(f"## {title}\n\n{text}" for title, text in sections)]) + "\n"
 
 
 if __name__ == "__main__":

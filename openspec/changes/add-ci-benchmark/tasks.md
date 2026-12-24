@@ -37,15 +37,18 @@ Groups 1 to 6 are built and checked on a developer's machine. Groups 7 and 8 nee
 - [x] 6.1 Add `smoke.yml`; verify it passes a workflow linter, uses no secrets, and its commands pass locally and fail when a test is broken in a temporary copy
 - [x] 6.2 Add `benchmark.yml` with a manual trigger, a round count that defaults to 10, enabling KVM, `android-emulator-runner` with phase timing, and the prepare, benchmark, defect and report jobs; verify it passes a workflow linter and every action is pinned to a commit
 - [x] 6.3 Document how to run the benchmark and read its results in `benchmark/README.md`; verify its local commands work as written
+- [x] 6.4 Link the report to the GitHub run and commit that produced it; verify with tests that a GitHub result has both links and a local result says that it was not made by GitHub
+- [x] 6.5 Run the benchmark's own tests in the smoke check; verify the check fails when one of them is broken in a temporary copy
+- [x] 6.6 Add a main `README.md` that explains the project, its current result, how to check it and how to run it again; verify its links and commands work
 
 ## 7. First run on GitHub
 
-- [ ] 7.1 When the owner asks, create the public GitHub repository and push `main`; verify the repository page shows the latest commit and `smoke.yml` passes
+- [x] 7.1 When the owner asks, create the public GitHub repository and push `main`; verify the repository page shows the latest commit and `smoke.yml` passes
 - [ ] 7.2 Run `benchmark.yml` with 1 round; verify all four configurations record 12 tests, the emulator uses KVM, setup and device start are timed separately, the warm emulator loads its snapshot and the caches fit GitHub's limit; stop and revisit the plan if a device cannot run the tests
 - [ ] 7.3 Break a test on a trial branch; verify `smoke.yml` fails there
 
 ## 8. Full benchmark
 
 - [ ] 8.1 Run the full 10-round benchmark; verify every configuration has 10 recorded runs, with any invalid ones explained
-- [ ] 8.2 Publish the raw results and report under `benchmark/results/`; verify regenerating the report from the published files gives the same output
+- [ ] 8.2 Publish the raw results and report under `benchmark/results/` and put the result in the main `README.md`; verify regenerating the report from the published files gives the same output
 - [ ] 8.3 Check every claim in the report's verdict against the raw results; verify each has a matching figure

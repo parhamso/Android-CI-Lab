@@ -13,6 +13,17 @@ The benchmark SHALL generate a Markdown report entirely from raw result files, a
 - **WHEN** someone runs the report command on the same raw results
 - **THEN** it produces the same report
 
+### Requirement: Origin of results
+The report SHALL link to the GitHub Actions run and the commit that produced its results. A report on results that GitHub did not produce SHALL say so.
+
+#### Scenario: Checking where results came from
+- **WHEN** a reader opens a report made by the benchmark workflow
+- **THEN** they can follow a link to the workflow run and to the exact code it used
+
+#### Scenario: Local results
+- **WHEN** a report is made from results collected on a developer's machine
+- **THEN** it says that they were not produced by GitHub Actions
+
 ### Requirement: Performance summary
 For each configuration and measurement, the report SHALL show the median, the spread and the number of valid runs. Differences from the emulator SHALL include a 95% confidence interval.
 

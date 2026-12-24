@@ -142,6 +142,10 @@ Ten passes in 10 rounds still allow a true failure rate of about 26% (one-sided 
 
 The local trial already showed that both devices run the tests, so no throwaway workflow is needed. Everything that can be checked on a developer's machine is built and checked there first. Nothing is pushed until the owner asks. The first run on GitHub is then a 1-round trial of the real workflow, which covers what could not be tested locally. If it shows a device cannot run the tests there, stop and revisit the plan.
 
+### Trusting and repeating a result
+
+The collected results record the address of the workflow run and its commit, and the report links to both. GitHub deletes logs and artifacts after a while, so the raw files in the repository are the lasting record. The smoke check runs the benchmark's own tests, so that a change cannot quietly break the statistics or the verdict. The workflows need no secrets, so a fork can run them unchanged.
+
 ### Security
 
 Workflows get read-only permissions. The smoke check uses no secrets, so pull requests from forks are safe. Publishing results to the repository is done by a person, not by a workflow.

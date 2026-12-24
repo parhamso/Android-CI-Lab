@@ -20,7 +20,7 @@ Each round runs four configurations, every one on its own runner:
 
 Another job tries three builds with a known defect on both devices. The report is on the workflow run's page, and the `benchmark-results` artifact has it together with the raw results. To publish them, unpack the artifact into a new folder under `results/` and commit it.
 
-The **Smoke check** workflow is separate. It runs on every push to `main` and every pull request, with the unit tests and one run of the instrumented tests on ApkSim.
+The **Smoke check** workflow is separate. It runs on every push to `main` and every pull request, with the benchmark's own tests, the unit tests and one run of the instrumented tests on ApkSim.
 
 ## Read the results
 
@@ -36,11 +36,10 @@ The rules are in [the specs](../openspec/) and the versions of all tools in [`ve
 
 You need Python 3, Docker and the Android SDK, with `ANDROID_HOME` set. Run these from the project's folder.
 
-Run the smoke check, the tests of the benchmark itself, and the check of the pinned versions:
+Run the smoke check, which includes the tests of the benchmark itself, and the check of the pinned versions:
 
 ```sh
 benchmark/smoke.sh
-for folder in lib defects report; do (cd benchmark/$folder && python3 -m unittest); done
 python3 benchmark/lib/versions.py
 ```
 
