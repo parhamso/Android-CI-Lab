@@ -81,6 +81,8 @@ The emulator runs through `ReactiveCircus/android-emulator-runner` (v2.38.0), wh
 
 `api-level` must be the quoted string `'37.0'`, because YAML reads an unquoted `37.0` as a number. The runner already has that platform and the build tools, so setup mostly downloads the emulator and system image.
 
+The runner's own SDK command-line tools (12.0) are too old for API level 37.0: they create a virtual device for `android-0`, which starts but stays offline. The action keeps the tools it finds, so a step replaces them with version 20.0, the one the action would install itself. This happens before timing starts, because it only makes up for the runner image.
+
 The emulator gets all 4 CPUs, because the action's default of 2 would handicap it. Animations are disabled, and the other options stay at the action's defaults except where warm runs need a snapshot. Warm runs set `force-avd-creation: false` and load the snapshot without saving it again.
 
 The action's `emulator-build` option is not used. It downloads the chosen build on every run, in addition to the latest one and even with a warm cache, which would make the emulator look slower than it is. The cost is that a later rerun may use a newer emulator.

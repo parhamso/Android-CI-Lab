@@ -2,6 +2,7 @@
 import hashlib
 import json
 import resource
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -57,30 +58,42 @@ class RunTest(unittest.TestCase):
     def result(self):
         return json.loads((self.out / "result.json").read_text())
 
-    @unittest.skipUnless(Path("/proc/stat").exists(), "the sampler needs Linux")
-    def test_known_load_is_measured_within_15_percent(self):
+    def measure(self, name, code):
+        """Measures a process, and returns the result and the process's own seconds and CPU seconds."""
+        self.out = self.folder / name
         self.begin().check_returncode()
         for phase in ("setup", "device_start", "installation"):
             run("mark", self.out, phase).check_returncode()
         before = resource.getrusage(resource.RUSAGE_CHILDREN)
         start = time.time()
-        subprocess.run([sys.executable, "-c", LOAD], check=True)
+        subprocess.run([sys.executable, "-c", code], check=True)
         seconds = time.time() - start
         after = resource.getrusage(resource.RUSAGE_CHILDREN)
-        cpu = after.ru_utime + after.ru_stime - before.ru_utime - before.ru_stime
         (self.out / "output.txt").write_text(OUTPUT)
         run("tests", self.out, self.out / "output.txt").check_returncode()
         run("finish", self.out).check_returncode()
-
         result = self.result()
-        resources = result["resources"]
-        print(f"\nexpected {seconds:.2f} s, {cpu:.2f} CPU s, {MEMORY_MB} MB; "
-              f"measured {result['phases']['tests']['seconds']} s, {resources}")
         self.assertEqual("valid", result["status"], result["problems"])
-        self.assertAlmostEqual(seconds, result["phases"]["tests"]["seconds"], delta=0.15 * seconds)
-        self.assertAlmostEqual(cpu, resources["cpu_seconds"], delta=0.15 * cpu)
-        self.assertAlmostEqual(MEMORY_MB, resources["peak_memory_mb"], delta=0.15 * MEMORY_MB)
-        self.assertGreaterEqual(resources["samples_per_second"], 10)
+        return result, seconds, after.ru_utime + after.ru_stime - before.ru_utime - before.ru_stime
+
+    @unittest.skipUnless(Path("/proc/stat").exists(), "the sampler needs Linux")
+    def test_known_load_is_measured_within_15_percent(self):
+        # The sampler sees the whole machine, including this test's own commands and whatever else runs.
+        # The same steps with an idle process show how much that is. The median ignores a short burst.
+        differences = []
+        for number in range(3):
+            idle, _, idle_cpu = self.measure(f"idle-{number}", "import time; time.sleep(1.5)")
+            busy, seconds, busy_cpu = self.measure(f"busy-{number}", LOAD)
+            measured = busy["resources"]["cpu_seconds"] - idle["resources"]["cpu_seconds"]
+            expected = busy_cpu - idle_cpu
+            differences.append(measured / expected - 1)
+            resources = busy["resources"]
+            print(f"\nexpected {seconds:.2f} s, {expected:.2f} CPU s, {MEMORY_MB} MB; measured "
+                  f"{busy['phases']['tests']['seconds']} s, {measured:.2f} CPU s, {resources['peak_memory_mb']} MB")
+            self.assertAlmostEqual(seconds, busy["phases"]["tests"]["seconds"], delta=0.15 * seconds)
+            self.assertAlmostEqual(MEMORY_MB, resources["peak_memory_mb"], delta=0.15 * MEMORY_MB)
+            self.assertGreaterEqual(resources["samples_per_second"], 10)
+        self.assertLess(abs(statistics.median(differences)), 0.15, differences)
 
     def test_changed_apk_fails_before_any_test(self):
         (self.builds / "working/app.apk").write_text("changed")

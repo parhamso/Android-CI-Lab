@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 REPOSITORY = "https://dl.google.com/android/repository/"
-SDK_PACKAGES = ("SYSTEM_IMAGE", "PLATFORM", "BUILD_TOOLS", "PLATFORM_TOOLS")
+SDK_PACKAGES = ("SYSTEM_IMAGE", "PLATFORM", "BUILD_TOOLS", "SDK_TOOLS", "PLATFORM_TOOLS")
 
 
 def load(path=ROOT / "benchmark/versions.env"):

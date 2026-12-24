@@ -63,6 +63,7 @@ run environment \
   "emulator=$(property Pkg.Revision "$ANDROID_HOME/emulator/source.properties") ($(property Pkg.BuildId "$ANDROID_HOME/emulator/source.properties"))" \
   "system_image=google_atd $(property SystemImage.Abi "$image") revision $image_revision" \
   "platform_tools=$tools_revision" \
+  "sdk_tools=$(property Pkg.Revision "$ANDROID_HOME/cmdline-tools/latest/source.properties")" \
   "emulator_action=${ACTION_EMULATOR#* }" \
   "acceleration=$acceleration"
 
