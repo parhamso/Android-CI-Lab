@@ -1,0 +1,18 @@
+diff --git a/app/src/main/java/com/parhamsoltani/androidcilab/history/HistorySheet.kt b/app/src/main/java/com/parhamsoltani/androidcilab/history/HistorySheet.kt
+index 20c52f1..3654ea5 100644
+--- a/app/src/main/java/com/parhamsoltani/androidcilab/history/HistorySheet.kt
++++ b/app/src/main/java/com/parhamsoltani/androidcilab/history/HistorySheet.kt
+@@ -68,7 +68,12 @@ fun HistorySheet(viewModel: HistoryViewModel, onReuse: (String) -> Unit, onDismi
+                 ) { Text(stringResource(R.string.history_clear_confirm)) }
+             },
+             dismissButton = {
+-                TextButton(onClick = { isConfirmingClear = false }) {
++                TextButton(
++                    onClick = {
++                        isConfirmingClear = false
++                        viewModel.clear()
++                    },
++                ) {
+                     Text(stringResource(R.string.history_clear_cancel))
+                 }
+             },

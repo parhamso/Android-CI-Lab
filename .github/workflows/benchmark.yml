@@ -1,0 +1,265 @@
+name: Benchmark
+run-name: Benchmark with ${{ inputs.rounds }} round(s)
+
+on:
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: Rounds of all four configurations. Fewer than 8 only tests the benchmark itself.
+        type: number
+        default: 10
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmark
+
+env:
+  # The caches need the path of the runner's Android SDK, which expressions cannot read from ANDROID_HOME.
+  SDK: /usr/local/lib/android/sdk
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      rounds: ${{ steps.rounds.outputs.rounds }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: List the rounds
+        id: rounds
+        env:
+          ROUNDS: ${{ inputs.rounds }}
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'PYTHON'
+          import json, os, sys
+          rounds = float(os.environ["ROUNDS"])
+          if rounds not in range(1, 41):
+              sys.exit("rounds must be a whole number from 1 to 40")
+          print("rounds=" + json.dumps(list(range(1, int(rounds) + 1))))
+          PYTHON
+      - name: Check the pinned versions
+        run: python3 benchmark/lib/versions.py
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25.0.5+8'
+      - name: Build the working app and the defects
+        run: benchmark/build.sh builds
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: builds
+          path: builds
+          if-no-files-found: error
+
+  prepare-emulator:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # Stopping the emulator saves the snapshot. No app has been installed at that point.
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: '37.0'
+          target: google_atd
+          arch: x86_64
+          cores: 4
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot-load -noaudio -no-boot-anim > ${{ runner.temp }}/emulator.log 2>&1
+          script: adb shell getprop ro.build.fingerprint
+      - name: Wait for the snapshot
+        run: |
+          for _ in $(seq 120); do
+            pgrep -f qemu-system > /dev/null || break
+            sleep 1
+          done
+          tail -n 20 "$RUNNER_TEMP/emulator.log"
+          if pgrep -f qemu-system > /dev/null; then
+            echo "The emulator is still running"
+            exit 1
+          fi
+          test -d ~/.android/avd/test.avd/snapshots/default_boot
+          find ~/.android/avd -name '*.lock' -exec rm -rf {} +
+          du -sh ~/.android/avd "$SDK/emulator" "$SDK/system-images/android-37.0"
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: emulator-${{ hashFiles('benchmark/versions.env') }}-${{ github.run_id }}
+          path: |
+            ~/.android/avd
+            ${{ env.SDK }}/emulator
+            ${{ env.SDK }}/system-images/android-37.0
+
+  prepare-apksim:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: builds
+          path: builds
+      # A real cache comes from an earlier build, so fill it with a defect build and not the measured app.
+      - name: Fill the cache
+        run: benchmark/devices/apksim.sh --prepare builds/history-oldest-first apksim-cache
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: apksim-${{ hashFiles('benchmark/versions.env') }}-${{ github.run_id }}
+          path: apksim-cache
+
+  benchmark:
+    name: ${{ matrix.device }}, ${{ matrix.cache }}, round ${{ matrix.round }}
+    needs: [build, prepare-emulator, prepare-apksim]
+    # Without a cache the warm runs are invalid, but the cold ones still count.
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        round: ${{ fromJSON(needs.build.outputs.rounds) }}
+        cache: [cold, warm]
+        device: [emulator, apksim]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: builds
+          path: builds
+      - name: Start timing
+        run: >-
+          python3 benchmark/lib/run.py begin run --device ${{ matrix.device }} --cache ${{ matrix.cache }}
+          --round ${{ matrix.round }} --builds builds
+
+      - name: Enable KVM
+        if: matrix.device == 'emulator'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Restore the emulator
+        id: emulator-cache
+        if: matrix.device == 'emulator' && matrix.cache == 'warm'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: emulator-${{ hashFiles('benchmark/versions.env') }}-${{ github.run_id }}
+          path: |
+            ~/.android/avd
+            ${{ env.SDK }}/emulator
+            ${{ env.SDK }}/system-images/android-37.0
+      - name: Report a missing cache
+        if: matrix.device == 'emulator' && matrix.cache == 'warm' && steps.emulator-cache.outputs.cache-hit != 'true'
+        run: python3 benchmark/lib/run.py problem run "the emulator's cache was not restored"
+      - name: Run the tests on the emulator
+        if: matrix.device == 'emulator'
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          EMULATOR_LOG: run/emulator.log
+        with:
+          api-level: '37.0'
+          target: google_atd
+          arch: x86_64
+          cores: 4
+          force-avd-creation: ${{ matrix.cache == 'cold' }}
+          # The action's own options, except that warm runs load the snapshot. The log shows whether they did.
+          emulator-options: >-
+            -no-window -gpu swiftshader_indirect ${{ matrix.cache == 'warm' && '-no-snapshot-save' || '-no-snapshot' }}
+            -noaudio -no-boot-anim > run/emulator.log 2>&1
+          pre-emulator-launch-script: python3 benchmark/lib/run.py mark run setup
+          script: benchmark/devices/emulator.sh builds/working run
+
+      - name: Restore ApkSim
+        if: matrix.device == 'apksim' && matrix.cache == 'warm'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: apksim-${{ hashFiles('benchmark/versions.env') }}-${{ github.run_id }}
+          path: apksim-cache
+      - name: Run the tests on ApkSim
+        if: matrix.device == 'apksim'
+        env:
+          CACHE: ${{ matrix.cache == 'warm' && 'apksim-cache' || '' }}
+        run: benchmark/devices/apksim.sh builds/working run $CACHE
+
+      # Also after a timeout, which counts as cancelled.
+      - name: Keep what a failed run recorded
+        if: always()
+        run: test -f run/result.json || python3 benchmark/lib/run.py finish run
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: run-${{ matrix.device }}-${{ matrix.cache }}-${{ matrix.round }}
+          path: run
+
+  defects:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: builds
+          path: builds
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Try the defects on both devices
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: '37.0'
+          target: google_atd
+          arch: x86_64
+          cores: 4
+          script: python3 benchmark/defects/detect.py builds defects
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: run-defects
+          path: defects
+
+  report:
+    needs: [build, benchmark, defects]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: builds
+          path: builds
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: run-*
+          path: runs
+      - name: Write the report
+        env:
+          ROUNDS: ${{ needs.build.outputs.rounds }}
+        run: |
+          python3 benchmark/report/collect.py builds "$(jq length <<< "$ROUNDS")" runs results
+          python3 benchmark/report/report.py results
+          cat results/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: benchmark-results
+          path: results

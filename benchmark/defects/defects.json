@@ -1,0 +1,14 @@
+{
+  "history-oldest-first": {
+    "title": "History is listed oldest first",
+    "expected_test": "com.parhamsoltani.androidcilab.history.HistorySheetTest#historyIsNewestFirstAndGrouped"
+  },
+  "cancel-clears-history": {
+    "title": "Cancelling \"Clear history\" clears it anyway",
+    "expected_test": "com.parhamsoltani.androidcilab.history.HistorySheetTest#keepsHistoryAfterCancelling"
+  },
+  "input-lost-on-recreation": {
+    "title": "Input is lost when the screen is recreated",
+    "expected_test": "com.parhamsoltani.androidcilab.MainActivityTest#inputSurvivesRecreation"
+  }
+}

@@ -1,0 +1,21 @@
+diff --git a/app/src/main/java/com/parhamsoltani/androidcilab/MainActivity.kt b/app/src/main/java/com/parhamsoltani/androidcilab/MainActivity.kt
+index 3c60572..98e48aa 100644
+--- a/app/src/main/java/com/parhamsoltani/androidcilab/MainActivity.kt
++++ b/app/src/main/java/com/parhamsoltani/androidcilab/MainActivity.kt
+@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
+ import androidx.activity.compose.setContent
+ import androidx.activity.enableEdgeToEdge
+ import androidx.activity.viewModels
++import androidx.lifecycle.SavedStateHandle
+ import androidx.lifecycle.createSavedStateHandle
+ import androidx.lifecycle.viewmodel.initializer
+ import androidx.lifecycle.viewmodel.viewModelFactory
+@@ -20,7 +21,7 @@ class MainActivity : ComponentActivity() {
+         initializer { CalculatorViewModel(historyRepository(), createSavedStateHandle()) }
+         initializer { HistoryViewModel(historyRepository()) }
+     }
+-    private val calculatorViewModel: CalculatorViewModel by viewModels { factory }
++    private val calculatorViewModel by lazy { CalculatorViewModel(historyRepository(), SavedStateHandle()) }
+     private val historyViewModel: HistoryViewModel by viewModels { factory }
+ 
+     private fun historyRepository() =
