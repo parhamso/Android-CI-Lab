@@ -10,6 +10,8 @@ import time
 import unittest
 from pathlib import Path
 
+import sampler
+
 RUN = Path(__file__).with_name("run.py")
 MEMORY_MB = 400
 # Keeps one CPU busy for 1.5 seconds, and holds the memory for 0.3 seconds in the middle.
@@ -80,20 +82,30 @@ class RunTest(unittest.TestCase):
     def test_known_load_is_measured_within_15_percent(self):
         # The sampler sees the whole machine, including this test's own commands and whatever else runs.
         # The same steps with an idle process show how much that is. The median ignores a short burst.
-        differences = []
+        cpu, memory = [], []
         for number in range(3):
             idle, _, idle_cpu = self.measure(f"idle-{number}", "import time; time.sleep(1.5)")
             busy, seconds, busy_cpu = self.measure(f"busy-{number}", LOAD)
             measured = busy["resources"]["cpu_seconds"] - idle["resources"]["cpu_seconds"]
             expected = busy_cpu - idle_cpu
-            differences.append(measured / expected - 1)
+            cpu.append(measured / expected)
+            memory.append(busy["resources"]["peak_memory_mb"] / MEMORY_MB)
             resources = busy["resources"]
             print(f"\nexpected {seconds:.2f} s, {expected:.2f} CPU s, {MEMORY_MB} MB; measured "
                   f"{busy['phases']['tests']['seconds']} s, {measured:.2f} CPU s, {resources['peak_memory_mb']} MB")
             self.assertAlmostEqual(seconds, busy["phases"]["tests"]["seconds"], delta=0.15 * seconds)
-            self.assertAlmostEqual(MEMORY_MB, resources["peak_memory_mb"], delta=0.15 * MEMORY_MB)
             self.assertGreaterEqual(resources["samples_per_second"], 10)
-        self.assertLess(abs(statistics.median(differences)), 0.15, differences)
+        self.assertAlmostEqual(1, statistics.median(cpu), delta=0.15, msg=cpu)
+        self.assertAlmostEqual(1, statistics.median(memory), delta=0.15, msg=memory)
+
+    def test_downloads_are_counted_once(self):
+        # As on GitHub's runners, where eth0 is the master of enP1s1.
+        received = {"lo": 5, "eth0": 1000, "enP1s1": 990, "docker0": 40, "veth12ab": 40}
+        (self.folder / "proc/net").mkdir(parents=True)
+        lines = [f"{name}: {count} 1 0 0 0 0 0 0 7 1 0 0 0 0 0 0" for name, count in received.items()]
+        (self.folder / "proc/net/dev").write_text("\n".join(["header", "header", *lines]))
+        (self.folder / "sys/class/net/enP1s1/master").mkdir(parents=True)
+        self.assertEqual(1000, sampler.downloaded_bytes(self.folder))
 
     def test_changed_apk_fails_before_any_test(self):
         (self.builds / "working/app.apk").write_text("changed")

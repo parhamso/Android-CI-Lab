@@ -25,13 +25,19 @@ def used_cpu_seconds():
     return (user + nice + system + irq + softirq) / os.sysconf("SC_CLK_TCK")
 
 
-def downloaded_bytes():
-    """Bytes received by real network devices. Docker's own bridges would count the same bytes again."""
+def downloaded_bytes(root=Path("/")):
+    """Bytes received from the network, each counted once.
+
+    Docker's bridges pass on bytes that already arrived elsewhere. On GitHub's runners, so does a device
+    with a master: Azure shows one connection as two devices, and the master counts the bytes of both.
+    """
     total = 0
-    for line in Path("/proc/net/dev").read_text().splitlines()[2:]:
+    for line in (root / "proc/net/dev").read_text().splitlines()[2:]:
         name, values = line.split(":")
-        if not name.strip().startswith(("lo", "docker", "br-", "veth")):
-            total += int(values.split()[0])
+        name = name.strip()
+        if name.startswith(("lo", "docker", "br-", "veth")) or (root / "sys/class/net" / name / "master").exists():
+            continue
+        total += int(values.split()[0])
     return total
 
 
