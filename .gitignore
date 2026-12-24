@@ -52,3 +52,6 @@ google-services.json
 # OS files
 .DS_Store
 Thumbs.db
+
+# Python caches
+__pycache__/
