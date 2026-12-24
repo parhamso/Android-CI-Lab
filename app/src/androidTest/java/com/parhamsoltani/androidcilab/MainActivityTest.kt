@@ -16,6 +16,6 @@ class MainActivityTest {
     fun inputSurvivesRecreation() {
         compose.pressKeys("12+3")
         compose.activityRule.scenario.recreate()
-        compose.onNodeWithTag(DISPLAY_TAG).assertTextEquals("12+3")
+        compose.onNodeWithTag(DISPLAY_TAG).assertTextEquals("12+4")
     }
 }
