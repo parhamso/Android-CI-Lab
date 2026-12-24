@@ -45,7 +45,7 @@ Groups 1 to 6 are built and checked on a developer's machine. Groups 7 and 8 nee
 
 - [x] 7.1 When the owner asks, create the public GitHub repository and push `main`; verify the repository page shows the latest commit and `smoke.yml` passes
 - [x] 7.2 Run `benchmark.yml` with 1 round; verify all four configurations record 12 tests, the emulator uses KVM, setup and device start are timed separately, the warm emulator loads its snapshot and the caches fit GitHub's limit; stop and revisit the plan if a device cannot run the tests
-- [ ] 7.3 Break a test on a trial branch; verify `smoke.yml` fails there
+- [x] 7.3 Break a test on a trial branch; verify `smoke.yml` fails there
 
 ## 8. Full benchmark
 

@@ -130,6 +130,8 @@ Each defect is a patch applied to a temporary checkout. Each defective build run
 
 A sampler reads `/proc` 10 times per second for the whole runner and reports use above the level measured just before setup. ApkSim's tests finish in 2 to 3 seconds, and in the local trial sampling twice per second missed most of a short memory peak. This covers QEMU, Docker and helper processes equally. *Alternative:* per-process figures miss kernel and container overhead and differ between tools.
 
+Used memory is the total minus what Linux reports as available, minus the freed pages it keeps in a list per CPU. Those pages are free but not reported as available. On the runners the lists held up to 1 GB, and a known 400 MB load was often measured as less than 100 MB. With the correction, 48 readings on four runners were between 386 and 406 MB.
+
 ### Statistics
 
 Medians with the interquartile range, and a bootstrap 95% confidence interval for the difference in medians. The bootstrap uses a fixed seed, so reports are repeatable. The rules for the verdict are in the spec and fixed before any results exist.

@@ -1,6 +1,7 @@
 """Runs a process with known use through the phase timer and the sampler. Needs Linux."""
 import hashlib
 import json
+import os
 import resource
 import statistics
 import subprocess
@@ -97,6 +98,15 @@ class RunTest(unittest.TestCase):
             self.assertGreaterEqual(resources["samples_per_second"], 10)
         self.assertAlmostEqual(1, statistics.median(cpu), delta=0.15, msg=cpu)
         self.assertAlmostEqual(1, statistics.median(memory), delta=0.15, msg=memory)
+
+    def test_freed_pages_in_cpu_lists_are_not_used_memory(self):
+        (self.folder / "proc").mkdir()
+        (self.folder / "proc/meminfo").write_text("MemTotal: 1024000 kB\nMemAvailable: 512000 kB\n")
+        pages = 100 * 1024 ** 2 // os.sysconf("SC_PAGE_SIZE")
+        (self.folder / "proc/zoneinfo").write_text("".join(
+            f"    cpu: {cpu}\n              count:    {pages}\n              high:     9999\n" for cpu in range(2)
+        ))
+        self.assertEqual(300, sampler.used_memory_mb(self.folder))
 
     def test_downloads_are_counted_once(self):
         # As on GitHub's runners, where eth0 is the master of enP1s1.

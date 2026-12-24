@@ -6,6 +6,7 @@ QEMU, Docker and helper processes in the same way. Linux only.
 """
 import json
 import os
+import re
 import signal
 import sys
 import time
@@ -14,10 +15,16 @@ from pathlib import Path
 SAMPLES_PER_SECOND = 20
 
 
-def used_memory_mb():
-    """Memory that other programs cannot have. File caches do not count, because they can be dropped."""
-    fields = dict(line.split(":") for line in Path("/proc/meminfo").read_text().splitlines())
-    return (int(fields["MemTotal"].split()[0]) - int(fields["MemAvailable"].split()[0])) / 1024
+def used_memory_mb(root=Path("/")):
+    """Memory that other programs cannot have. File caches do not count, because they can be dropped.
+
+    Linux keeps recently freed pages in a list per CPU, and does not count them as available. On GitHub's
+    runners the lists can hold 1 GB, so new use that is served from them would not show up.
+    """
+    fields = dict(line.split(":") for line in (root / "proc/meminfo").read_text().splitlines())
+    unavailable = (int(fields["MemTotal"].split()[0]) - int(fields["MemAvailable"].split()[0])) * 1024
+    listed = re.findall(r"^\s+count:\s+(\d+)", (root / "proc/zoneinfo").read_text(), re.MULTILINE)
+    return (unavailable - sum(map(int, listed)) * os.sysconf("SC_PAGE_SIZE")) / 1024 ** 2
 
 
 def used_cpu_seconds():
