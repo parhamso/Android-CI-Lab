@@ -1,0 +1,210 @@
+{
+  "format": 1,
+  "kind": "timed",
+  "device": "apksim",
+  "status": "valid",
+  "problems": [],
+  "environment": {
+    "commit": "445fb81ed358f886a3a78d15f506122815de80b3",
+    "app_sha256": "edf223a64f8af9a28fb97516ec3522d992dc0e4743fc96940130eae3750b10bd",
+    "test_sha256": "e9aec44c8fc16d2fc015cb89a856f5fe71fd7dd8711695833755febe46122596",
+    "api_level": 37,
+    "runner_image": "ubuntu24 20261129.29.1",
+    "cpu_model": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "cpu_count": 4,
+    "versions": {
+      "apksim": "0.104.0 (sha256:f130dfb897398231509a2eff8755ec9fb60ba3500c3db1b468f80ab8d4767bb2)",
+      "docker": "28.0.4"
+    }
+  },
+  "tests": {
+    "com.parhamsoltani.androidcilab.MainActivityTest#inputSurvivesRecreation": {
+      "outcome": "passed",
+      "seconds": 1.807
+    },
+    "com.parhamsoltani.androidcilab.calculator.CalculatorScreenTest#replacesOperator": {
+      "outcome": "passed",
+      "seconds": 0.117
+    },
+    "com.parhamsoltani.androidcilab.calculator.CalculatorScreenTest#reusesEntry": {
+      "outcome": "passed",
+      "seconds": 0.432
+    },
+    "com.parhamsoltani.androidcilab.calculator.CalculatorScreenTest#recoversFromDivisionByZero": {
+      "outcome": "passed",
+      "seconds": 0.211
+    },
+    "com.parhamsoltani.androidcilab.calculator.CalculatorScreenTest#groupsDigitsInExpressionAndResult": {
+      "outcome": "passed",
+      "seconds": 0.108
+    },
+    "com.parhamsoltani.androidcilab.calculator.CalculatorScreenTest#calculatesWithPrecedence": {
+      "outcome": "passed",
+      "seconds": 0.081
+    },
+    "com.parhamsoltani.androidcilab.calculator.CalculatorScreenTest#longResultCanBeScrolledToItsEnd": {
+      "outcome": "passed",
+      "seconds": 0.245
+    },
+    "com.parhamsoltani.androidcilab.history.HistorySheetTest#keepsHistoryAfterCancelling": {
+      "outcome": "passed",
+      "seconds": 0.115
+    },
+    "com.parhamsoltani.androidcilab.history.HistorySheetTest#clearsHistoryAfterConfirming": {
+      "outcome": "passed",
+      "seconds": 0.095
+    },
+    "com.parhamsoltani.androidcilab.history.HistorySheetTest#historyIsNewestFirstAndGrouped": {
+      "outcome": "passed",
+      "seconds": 0.109
+    },
+    "com.parhamsoltani.androidcilab.history.HistorySheetTest#emptyHistoryHasNoClearOption": {
+      "outcome": "passed",
+      "seconds": 0.054
+    },
+    "com.parhamsoltani.androidcilab.history.HistorySheetTest#deletesOneEntry": {
+      "outcome": "passed",
+      "seconds": 0.073
+    }
+  },
+  "cache": "cold",
+  "round": 9,
+  "job": {
+    "start": 1798126145.9766388,
+    "end": 1798126170.3884203,
+    "seconds": 24.412
+  },
+  "phases": {
+    "setup": {
+      "start": 1798126145.9766388,
+      "end": 1798126164.828635,
+      "seconds": 18.852
+    },
+    "device_start": {
+      "start": 1798126164.828635,
+      "end": 1798126166.012248,
+      "seconds": 1.184
+    },
+    "installation": "not applicable",
+    "tests": {
+      "start": 1798126166.012248,
+      "end": 1798126170.3884203,
+      "seconds": 4.376
+    }
+  },
+  "resources": {
+    "peak_memory_mb": 334.6,
+    "cpu_seconds": 22.72,
+    "downloaded_bytes": 590957819,
+    "samples_per_second": 20.0
+  },
+  "clock": {
+    "first": "simulated",
+    "simulated": {
+      "seconds": 3.289,
+      "tests": {
+        "com.parhamsoltani.androidcilab.MainActivityTest#inputSurvivesRecreation": {
+          "outcome": "passed",
+          "seconds": 1.127
+        },
+        "com.parhamsoltani.androidcilab.calculator.CalculatorScreenTest#replacesOperator": {
+          "outcome": "passed",
+          "seconds": 0.117
+        },
+        "com.parhamsoltani.androidcilab.calculator.CalculatorScreenTest#reusesEntry": {
+          "outcome": "passed",
+          "seconds": 0.316
+        },
+        "com.parhamsoltani.androidcilab.calculator.CalculatorScreenTest#recoversFromDivisionByZero": {
+          "outcome": "passed",
+          "seconds": 0.11
+        },
+        "com.parhamsoltani.androidcilab.calculator.CalculatorScreenTest#groupsDigitsInExpressionAndResult": {
+          "outcome": "passed",
+          "seconds": 0.196
+        },
+        "com.parhamsoltani.androidcilab.calculator.CalculatorScreenTest#calculatesWithPrecedence": {
+          "outcome": "passed",
+          "seconds": 0.085
+        },
+        "com.parhamsoltani.androidcilab.calculator.CalculatorScreenTest#longResultCanBeScrolledToItsEnd": {
+          "outcome": "passed",
+          "seconds": 0.225
+        },
+        "com.parhamsoltani.androidcilab.history.HistorySheetTest#keepsHistoryAfterCancelling": {
+          "outcome": "passed",
+          "seconds": 0.105
+        },
+        "com.parhamsoltani.androidcilab.history.HistorySheetTest#clearsHistoryAfterConfirming": {
+          "outcome": "passed",
+          "seconds": 0.094
+        },
+        "com.parhamsoltani.androidcilab.history.HistorySheetTest#historyIsNewestFirstAndGrouped": {
+          "outcome": "passed",
+          "seconds": 0.07
+        },
+        "com.parhamsoltani.androidcilab.history.HistorySheetTest#emptyHistoryHasNoClearOption": {
+          "outcome": "passed",
+          "seconds": 0.058
+        },
+        "com.parhamsoltani.androidcilab.history.HistorySheetTest#deletesOneEntry": {
+          "outcome": "passed",
+          "seconds": 0.071
+        }
+      }
+    },
+    "real": {
+      "seconds": 7.178,
+      "tests": {
+        "com.parhamsoltani.androidcilab.MainActivityTest#inputSurvivesRecreation": {
+          "outcome": "passed",
+          "seconds": 1.244
+        },
+        "com.parhamsoltani.androidcilab.calculator.CalculatorScreenTest#replacesOperator": {
+          "outcome": "passed",
+          "seconds": 0.262
+        },
+        "com.parhamsoltani.androidcilab.calculator.CalculatorScreenTest#reusesEntry": {
+          "outcome": "passed",
+          "seconds": 0.836
+        },
+        "com.parhamsoltani.androidcilab.calculator.CalculatorScreenTest#recoversFromDivisionByZero": {
+          "outcome": "passed",
+          "seconds": 0.472
+        },
+        "com.parhamsoltani.androidcilab.calculator.CalculatorScreenTest#groupsDigitsInExpressionAndResult": {
+          "outcome": "passed",
+          "seconds": 0.627
+        },
+        "com.parhamsoltani.androidcilab.calculator.CalculatorScreenTest#calculatesWithPrecedence": {
+          "outcome": "passed",
+          "seconds": 0.389
+        },
+        "com.parhamsoltani.androidcilab.calculator.CalculatorScreenTest#longResultCanBeScrolledToItsEnd": {
+          "outcome": "passed",
+          "seconds": 1.574
+        },
+        "com.parhamsoltani.androidcilab.history.HistorySheetTest#keepsHistoryAfterCancelling": {
+          "outcome": "passed",
+          "seconds": 0.275
+        },
+        "com.parhamsoltani.androidcilab.history.HistorySheetTest#clearsHistoryAfterConfirming": {
+          "outcome": "passed",
+          "seconds": 0.282
+        },
+        "com.parhamsoltani.androidcilab.history.HistorySheetTest#historyIsNewestFirstAndGrouped": {
+          "outcome": "passed",
+          "seconds": 0.177
+        },
+        "com.parhamsoltani.androidcilab.history.HistorySheetTest#emptyHistoryHasNoClearOption": {
+          "outcome": "passed",
+          "seconds": 0.158
+        },
+        "com.parhamsoltani.androidcilab.history.HistorySheetTest#deletesOneEntry": {
+          "outcome": "passed",
+          "seconds": 0.206
+        }
+      }
+    }
+  }
+}

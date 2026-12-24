@@ -49,6 +49,6 @@ Groups 1 to 6 are built and checked on a developer's machine. Groups 7 and 8 nee
 
 ## 8. Full benchmark
 
-- [ ] 8.1 Run the full 10-round benchmark; verify every configuration has 10 recorded runs, with any invalid ones explained
-- [ ] 8.2 Publish the raw results and report under `benchmark/results/` and put the result in the main `README.md`; verify regenerating the report from the published files gives the same output
-- [ ] 8.3 Check every claim in the report's verdict against the raw results; verify each has a matching figure
+- [x] 8.1 Run the full 10-round benchmark; verify every configuration has 10 recorded runs, with any invalid ones explained
+- [x] 8.2 Publish the raw results and report under `benchmark/results/` and put the result in the main `README.md`; verify regenerating the report from the published files gives the same output
+- [x] 8.3 Check every claim in the report's verdict against the raw results; verify each has a matching figure

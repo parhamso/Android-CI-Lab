@@ -1,0 +1,30 @@
+{
+  "rounds": 10,
+  "origin": {
+    "repository": "https://github.com/parhamso/Android-CI-Lab",
+    "run": "https://github.com/parhamso/Android-CI-Lab/actions/runs/51613867250/attempts/1"
+  },
+  "commit": "445fb81ed358f886a3a78d15f506122815de80b3",
+  "builds": {
+    "working": {
+      "build_seconds": 109.3,
+      "app_sha256": "edf223a64f8af9a28fb97516ec3522d992dc0e4743fc96940130eae3750b10bd",
+      "test_sha256": "e9aec44c8fc16d2fc015cb89a856f5fe71fd7dd8711695833755febe46122596"
+    },
+    "cancel-clears-history": {
+      "build_seconds": 7.0,
+      "app_sha256": "9e5f9049ae3bee949361a6d547b43348df8017dc8ba7628338e0c91bbc2d5e20",
+      "test_sha256": "e9aec44c8fc16d2fc015cb89a856f5fe71fd7dd8711695833755febe46122596"
+    },
+    "history-oldest-first": {
+      "build_seconds": 5.6,
+      "app_sha256": "cb261737fa9b6b0823c479043cf9488cd9585098d6c3095e664012359545dedd",
+      "test_sha256": "e9aec44c8fc16d2fc015cb89a856f5fe71fd7dd8711695833755febe46122596"
+    },
+    "input-lost-on-recreation": {
+      "build_seconds": 5.6,
+      "app_sha256": "f4835bf0295917518248e3e6cc21f94a8327e13e4ba97ed26d8de0c64274dd8d",
+      "test_sha256": "e9aec44c8fc16d2fc015cb89a856f5fe71fd7dd8711695833755febe46122596"
+    }
+  }
+}
